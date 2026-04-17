@@ -70,3 +70,23 @@ def process_order():
     
     orders[order_id] = order_details
     return jsonify(order_details), 201
+@app.route('/orders', methods=['GET'])
+def get_orders():
+    """Retrieves all processed orders"""
+    return jsonify({
+        "total_orders": len(orders),
+        "history": orders
+    }), 200
+
+# --- Health Check (Required for K8s) ---
+@app.route('/health', methods=['GET'])
+def health_check():
+    """Service status for Kubernetes probes"""
+    return jsonify({
+        "status": "active", 
+        "server_time": datetime.datetime.now().isoformat()
+    }), 200
+
+if __name__ == '__main__':
+    # host='0.0.0.0' allows access inside Docker/K8s
+    app.run(host='0.0.0.0', port=5000)
