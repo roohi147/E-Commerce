@@ -21,3 +21,11 @@ orders = {}
 def health_check():
     """Service status for Kubernetes probes"""
     return jsonify({"status": "active", "server_time": datetime.datetime.now().isoformat()}), 200
+@app.route('/inventory', methods=['GET'])
+def get_inventory():
+    """Returns all products and current stock levels"""
+    return jsonify({
+        "timestamp": datetime.datetime.now().isoformat(),
+        "inventory_count": len(inventory),
+        "items": inventory
+    }), 200
