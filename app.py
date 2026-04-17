@@ -29,3 +29,44 @@ def get_inventory():
         "inventory_count": len(inventory),
         "items": inventory
     }), 200
+@app.route('/order', methods=['POST'])
+def process_order():
+    """Handles stock validation, deduction, and order creation"""
+    data = request.json
+    product_id = data.get("product_id")
+    quantity = data.get("quantity", 0)
+
+    # 1. Validation: Item exists?
+    if product_id not in inventory:
+        return jsonify({"error": "Invalid Product ID"}), 404
+
+    product = inventory[product_id]
+
+    # 2. Validation: Sufficient stock?
+    if product["stock"] < quantity:
+        return jsonify({
+            "error": "Insufficient stock",
+            "requested": quantity,
+            "available": product["stock"]
+        }), 400
+
+    # 3. Validation: Positive quantity?
+    if quantity <= 0:
+        return jsonify({"error": "Quantity must be at least 1"}), 400
+
+    # 4. Success Logic: Update Stock
+    product["stock"] -= quantity
+    
+    # 5. Generate Order Record
+    order_id = str(uuid.uuid4())[:8] # Short unique ID
+    order_details = {
+        "order_id": order_id,
+        "product_name": product["name"],
+        "quantity": quantity,
+        "total_cost": round(product["price"] * quantity, 2),
+        "status": "Confirmed",
+        "date": datetime.datetime.now().isoformat()
+    }
+    
+    orders[order_id] = order_details
+    return jsonify(order_details), 201
